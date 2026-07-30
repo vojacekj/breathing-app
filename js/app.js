@@ -167,7 +167,7 @@ const App = {
 
     const phase = this.getPhase();
     if (phase && phase.waitForTap) {
-      if (this.settings.vibration) Haptic.pulse();
+    if (this.settings.vibration) Haptic.pattern([150, 50, 150]);
       this.nextPhase();
     }
   },
@@ -295,7 +295,7 @@ const App = {
     this.el.circleGlow.className = '';
 
     if (this.settings.sound) AudioManager.complete();
-    if (this.settings.vibration) Haptic.pattern([100, 50, 100]);
+    if (this.settings.vibration) Haptic.pattern([200, 100, 200]);
   },
 
   tick() {

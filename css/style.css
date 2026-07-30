@@ -8,6 +8,10 @@ html, body {
   height: 100%;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Only disable user-select on interactive elements that need it, not the whole page */
+#circle {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -110,7 +114,6 @@ main {
   background: linear-gradient(135deg, #7c4dff, #536dfe);
   transition: background 0.5s, box-shadow 0.5s;
   will-change: transform;
-  cursor: pointer;
   position: relative;
   z-index: 1;
 }
@@ -174,6 +177,12 @@ main {
   opacity: 0.5;
 }
 
+#protocol-description {
+  font-size: 0.85rem;
+  opacity: 0.5;
+  margin-top: 4px;
+}
+
 #action-btn {
   width: 100%;
   padding: 18px;
@@ -191,6 +200,36 @@ main {
 
 #action-btn:active {
   transform: scale(0.97);
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  #circle {
+    will-change: auto;
+  }
+}
+
+/* Visible focus indicators for keyboard users */
+:focus-visible {
+  outline: 2px solid #7c4dff;
+  outline-offset: 2px;
+}
+
+#action-btn:focus-visible,
+.secondary:focus-visible,
+#settings-btn:focus-visible {
+  outline: 2px solid #7c4dff;
+  outline-offset: 2px;
+}
+
+#circle:focus-visible {
+  outline: 3px solid #7c4dff;
+  outline-offset: 4px;
 }
 
 #action-btn:hover {
@@ -272,6 +311,24 @@ main {
   font-size: 1rem;
   -webkit-appearance: none;
   appearance: none;
+}
+
+.protocol-desc {
+  font-size: 0.8rem;
+  opacity: 0.5;
+  line-height: 1.4;
+}
+
+#language-select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #0a0a1a;
+  color: #e0e0f0;
+  font-size: 0.9rem;
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 110px;
 }
 
 /* Toggle switch */

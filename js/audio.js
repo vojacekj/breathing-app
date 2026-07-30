@@ -1,30 +1,47 @@
-const Audio = {
+'use strict';
+
+const AudioManager = {
   ctx: null,
 
+  /** @returns {AudioContext} */
   getContext() {
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        console.warn('AudioContext not available:', e);
+        return null;
+      }
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
     return this.ctx;
   },
 
+  /**
+   * @param {number} freq
+   * @param {number} duration
+   * @param {OscillatorType} [type='sine']
+   * @param {number} [volume=0.15]
+   */
   tone(freq, duration, type = 'sine', volume = 0.15) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
     try {
-      const ctx = this.getContext();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, ctx.currentTime);
       gain.gain.setValueAtTime(volume, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + duration);
     } catch (e) {
+      console.warn('Audio playback failed:', e);
     }
   },
 

@@ -1,4 +1,30 @@
+'use strict';
+
+/**
+ * @typedef {Object} Phase
+ * @property {string} name
+ * @property {'cyclic'|'hold-empty'|'hold-full'|'timed'|'rest'} type
+ * @property {number} [cycles]
+ * @property {number} [inhale]
+ * @property {number} [exhale]
+ * @property {number} [duration]
+ * @property {boolean} [waitForTap]
+ * @property {'in'|'out'|'hold'|'hold-empty'} [breathDir]
+ * @property {string} instruction
+ * @property {string} [instructionAlt]
+ */
+
+/**
+ * @typedef {Object} Protocol
+ * @property {string} id
+ * @property {string} name
+ * @property {string} description
+ * @property {number} rounds
+ * @property {Phase[]} phases
+ */
+
 const Protocols = {
+  /** @type {Object<string, Protocol>} */
   list: {
     'power-hold': {
       id: 'power-hold',
@@ -38,7 +64,7 @@ const Protocols = {
     'box': {
       id: 'box',
       name: 'Box Breathing',
-      description: 'Inhale 4s \u2192 Hold 4s \u2192 Exhale 4s \u2192 Hold 4s',
+      description: 'Inhale 4s → Hold 4s → Exhale 4s → Hold 4s',
       rounds: 8,
       phases: [
         {
@@ -74,7 +100,7 @@ const Protocols = {
     '4-7-8': {
       id: '4-7-8',
       name: '4-7-8 Breathing',
-      description: 'Inhale 4s \u2192 Hold 7s \u2192 Exhale 8s',
+      description: 'Inhale 4s → Hold 7s → Exhale 8s',
       rounds: 4,
       phases: [
         {
@@ -102,10 +128,12 @@ const Protocols = {
     }
   },
 
+  /** @param {string} id @returns {Protocol|undefined} */
   get(id) {
-    return this.list[id];
+    return this.list[id] || null;
   },
 
+  /** @returns {Protocol[]} */
   getAll() {
     return Object.values(this.list);
   }

@@ -67,6 +67,14 @@ test('Start button changes to End when session begins', async ({ page }) => {
   await expect(btn).toHaveText('End');
 });
 
+test('protocol selector hidden during exercise', async ({ page }) => {
+  await expect(page.locator('#idle-protocol')).toBeVisible();
+  await page.locator('#action-btn').click();
+  await expect(page.locator('#idle-protocol')).not.toBeVisible();
+  await page.locator('#action-btn').click();
+  await expect(page.locator('#idle-protocol')).toBeVisible();
+});
+
 test('circle is rendered', async ({ page }) => {
   const circle = page.locator('#circle');
   await expect(circle).toBeVisible();

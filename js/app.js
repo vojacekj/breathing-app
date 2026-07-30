@@ -62,7 +62,7 @@ const App = {
       timerDisplay: document.getElementById('timer-display'),
       phaseName: document.getElementById('phase-name'),
       instruction: document.getElementById('instruction'),
-      protocolDesc: document.getElementById('protocol-description'),
+
       roundInfo: document.getElementById('round-info'),
       localeSwitcher: document.getElementById('locale-switcher'),
       protocolSelectMain: document.getElementById('protocol-select-main'),
@@ -467,7 +467,6 @@ const App = {
     this.el.timerDisplay.textContent = I18n.t('app.ready');
     this.el.phaseName.textContent = p ? I18n.t('protocol.' + p.id + '.name', null, p.name) : '';
     this.el.instruction.textContent = I18n.t('app.chooseProtocol');
-    this.el.protocolDesc.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
     this.el.roundInfo.textContent = '';
     this.el.circleGlow.className = '';
     this.el.idleProtocol.classList.remove('hidden');

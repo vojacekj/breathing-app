@@ -215,13 +215,6 @@ main {
   opacity: 0.5;
 }
 
-#protocol-description {
-  font-size: 0.9rem;
-  opacity: 0.6;
-  margin-top: 6px;
-  line-height: 1.4;
-}
-
 #idle-protocol {
   width: 100%;
   display: flex;

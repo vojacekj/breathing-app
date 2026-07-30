@@ -2,6 +2,8 @@
 
 A progressive web app for guided breathing exercises — power breath hold, box breathing, and the 4-7-8 relaxation breath.
 
+**[Launch the app](https://vojacekj.github.io/breathing-app/)**
+
 ## Features
 
 - **3 breathing protocols**: Power Breath Hold, Box Breathing, 4-7-8 Breathing
@@ -18,11 +20,12 @@ A progressive web app for guided breathing exercises — power breath hold, box 
 
 Open `https://vojacekj.github.io/breathing-app/` in any modern browser. No installation or build step needed.
 
-1. Tap the gear icon to open settings
-2. Select a protocol and toggle sound/vibration
-3. Press **Start** to begin
-4. During breath holds, tap the circle to advance
-5. Press **End** to stop early
+1. Select a protocol from the dropdown on the main page
+2. Tap **Start** to begin
+3. During breath holds, tap the circle to advance
+4. Tap **End** to stop early
+5. Use the **EN/CS** buttons in the header to switch language
+6. Tap the gear icon to toggle sound and vibration
 
 ### Protocols
 
@@ -65,7 +68,7 @@ npx serve .
 ## Adding a new locale
 
 1. Add your strings to `js/locales/XX.js` following the same key structure
-2. Add an `<option>` in `index.html` for the language selector
+2. Add a `<button class="locale-btn" data-locale="XX">` in `index.html` inside `#locale-switcher`
 3. The app auto-detects browser language — no code changes needed
 
 ## License

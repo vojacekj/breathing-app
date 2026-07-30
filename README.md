@@ -1,6 +1,6 @@
 # Breathing
 
-A progressive web app for guided breathing exercises — Power Breath Hold–style power breathing, box breathing, and the 4-7-8 relaxation breath.
+A progressive web app for guided breathing exercises — power breath hold, box breathing, and the 4-7-8 relaxation breath.
 
 ## Features
 

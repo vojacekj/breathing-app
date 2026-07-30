@@ -152,7 +152,7 @@ main {
 
 #phase-info {
   text-align: center;
-  min-height: 80px;
+  padding: 0 20px;
 }
 
 #phase-name {

@@ -1,0 +1,22 @@
+{
+  "env": {
+    "browser": true,
+    "es2022": true,
+    "serviceworker": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "script"
+  },
+  "rules": {
+    "semi": ["warn", "always"],
+    "no-unused-vars": ["warn", { "args": "none" }],
+    "no-console": "off",
+    "no-var": "warn",
+    "prefer-const": "warn",
+    "no-undef": "error",
+    "eqeqeq": ["warn", "always"],
+    "curly": "warn",
+    "no-throw-literal": "warn"
+  }
+}

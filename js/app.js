@@ -1,3 +1,12 @@
+'use strict';
+
+const GLOW_CLASS_MAP = {
+  'breath-inhale': 'glow-inhale',
+  'breath-exhale': 'glow-exhale',
+  'breath-hold-empty': 'glow-hold-empty',
+  'breath-hold-full': 'glow-hold-full'
+};
+
 const App = {
   state: 'idle',
   protocol: null,
@@ -6,7 +15,8 @@ const App = {
   phaseStart: 0,
   rafId: null,
   wakeLock: null,
-  lastAudioSec: null,
+  lastAudioSec: -1,
+  lastTapTime: 0,
 
   settings: {
     sound: true,
@@ -14,369 +24,513 @@ const App = {
     protocolId: 'power-hold'
   },
 
+  el: {},
+
   init() {
-    this.populateProtocols()
-    this.loadSettings()
-    this.bind()
-    this.showIdle()
+    I18n.init();
+    this.cacheDom();
+    this.loadSettings();
+    this.bind();
+    this.updateStrings();
+    this.showIdle();
+    this.registerServiceWorker();
+  },
+
+  registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function(err) {
+        console.warn('Service worker registration failed:', err);
+      });
+    }
+  },
+
+  cacheDom() {
+    this.el = {
+      headerTitle: document.querySelector('header h1'),
+      actionBtn: document.getElementById('action-btn'),
+      settingsBtn: document.getElementById('settings-btn'),
+      settingsPanel: document.getElementById('settings-panel'),
+      settingsTitle: document.querySelector('#settings-content h2'),
+      labelProtocol: document.getElementById('label-protocol'),
+      labelLanguage: document.getElementById('label-language'),
+      labelSound: document.getElementById('label-sound'),
+      labelVibration: document.getElementById('label-vibration'),
+      settingsClose: document.getElementById('settings-close'),
+      settingsContent: document.getElementById('settings-content'),
+      protocolSelect: document.getElementById('protocol-select'),
+      languageSelect: document.getElementById('language-select'),
+      soundToggle: document.getElementById('sound-toggle'),
+      vibrationToggle: document.getElementById('vibration-toggle'),
+      circle: document.getElementById('circle'),
+      circleGlow: document.getElementById('circle-glow'),
+      timerDisplay: document.getElementById('timer-display'),
+      phaseName: document.getElementById('phase-name'),
+      instruction: document.getElementById('instruction'),
+      protocolDesc: document.getElementById('protocol-description'),
+      roundInfo: document.getElementById('round-info'),
+      settingsProtocolDesc: document.getElementById('settings-protocol-desc')
+    };
   },
 
   populateProtocols() {
-    const sel = document.getElementById('protocol-select')
-    sel.innerHTML = Protocols.getAll().map(p =>
-      `<option value="${p.id}">${p.name}</option>`
-    ).join('')
-    sel.value = this.settings.protocolId
+    const sel = this.el.protocolSelect;
+    sel.innerHTML = '';
+    Protocols.getAll().forEach(function(p) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = I18n.t('protocol.' + p.id + '.name', null, p.name);
+      sel.appendChild(opt);
+    });
+    sel.value = this.settings.protocolId;
   },
 
   bind() {
-    document.getElementById('action-btn').addEventListener('click', () => this.onAction())
-    document.getElementById('settings-btn').addEventListener('click', () => this.toggleSettings(true))
-    document.getElementById('settings-close').addEventListener('click', () => this.toggleSettings(false))
-    document.getElementById('settings-panel').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) this.toggleSettings(false)
-    })
+    this.el.actionBtn.addEventListener('click', function() { App.onAction(); });
+    this.el.settingsBtn.addEventListener('click', function() { App.toggleSettings(true); });
+    this.el.settingsClose.addEventListener('click', function() { App.toggleSettings(false); });
+    this.el.settingsPanel.addEventListener('click', function(e) {
+      if (e.target === e.currentTarget) App.toggleSettings(false);
+    });
 
-    document.getElementById('protocol-select').addEventListener('change', (e) => {
-      this.settings.protocolId = e.target.value
-      this.saveSettings()
-    })
-    document.getElementById('sound-toggle').addEventListener('change', (e) => {
-      this.settings.sound = e.target.checked
-      this.saveSettings()
-    })
-    document.getElementById('vibration-toggle').addEventListener('change', (e) => {
-      this.settings.vibration = e.target.checked
-      this.saveSettings()
-    })
+    this.el.protocolSelect.addEventListener('change', function(e) {
+      App.settings.protocolId = e.target.value;
+      App.saveSettings();
+      App.updateProtocolDesc();
+      if (App.state === 'idle') App.showIdle();
+    });
 
-    const circle = document.getElementById('circle')
-    circle.addEventListener('click', () => this.onCircleTap())
-    circle.addEventListener('touchstart', (e) => {
-      e.preventDefault()
-      this.onCircleTap()
-    }, { passive: false })
+    this.el.languageSelect.addEventListener('change', function(e) {
+      I18n.setLocale(e.target.value);
+      App.updateStrings();
+      if (App.state === 'idle') App.showIdle();
+      document.title = I18n.t('app.title');
+    });
+    this.el.soundToggle.addEventListener('change', function(e) {
+      App.settings.sound = e.target.checked;
+      App.saveSettings();
+    });
+    this.el.vibrationToggle.addEventListener('change', function(e) {
+      App.settings.vibration = e.target.checked;
+      App.saveSettings();
+    });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.state === 'running') {
-        this.requestWakeLock()
+    this.el.circle.addEventListener('click', function() { App.onCircleTap(); });
+    this.el.circle.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        App.onCircleTap();
       }
-    })
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && App.el.settingsPanel.getAttribute('aria-hidden') === 'false') {
+        App.toggleSettings(false);
+      }
+    });
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && App.state === 'running') {
+        App.requestWakeLock();
+      }
+    });
   },
 
   onAction() {
     if (this.state === 'idle') {
-      this.start()
+      this.start();
     } else {
-      this.stop()
+      this.stop();
     }
   },
 
   onCircleTap() {
-    if (this.state !== 'running') return
-    const phase = this.getPhase()
-    if (phase.waitForTap) {
-      if (this.settings.vibration) Haptic.pulse()
-      this.nextPhase()
+    if (this.state !== 'running') return;
+    const now = performance.now();
+    if (now - this.lastTapTime < 500) return;
+    this.lastTapTime = now;
+
+    const phase = this.getPhase();
+    if (phase && phase.waitForTap) {
+      if (this.settings.vibration) Haptic.pulse();
+      this.nextPhase();
     }
   },
 
   async start() {
-    this.protocol = Protocols.get(this.settings.protocolId)
-    this.round = 0
-    this.phaseIdx = 0
-    this.state = 'running'
-    await this.requestWakeLock()
-    document.getElementById('action-btn').textContent = 'End'
-    this.enterPhase()
+    this.protocol = Protocols.get(this.settings.protocolId);
+    if (!this.protocol) {
+      console.warn('Protocol not found:', this.settings.protocolId);
+      this.settings.protocolId = 'power-hold';
+      this.protocol = Protocols.get('power-hold');
+      this.saveSettings();
+    }
+    this.round = 0;
+    this.phaseIdx = 0;
+    this.state = 'running';
+    await this.requestWakeLock();
+    this.el.actionBtn.textContent = I18n.t('app.end');
+    this.enterPhase();
   },
 
   stop() {
-    this.state = 'idle'
-    cancelAnimationFrame(this.rafId)
-    this.releaseWakeLock()
-    document.getElementById('action-btn').textContent = 'Start'
-    this.showIdle()
+    this.state = 'idle';
+    cancelAnimationFrame(this.rafId);
+    this.rafId = null;
+    this.releaseWakeLock();
+    this.el.actionBtn.textContent = I18n.t('app.start');
+    this.showIdle();
   },
 
   async requestWakeLock() {
     try {
       if ('wakeLock' in navigator) {
-        this.wakeLock = await navigator.wakeLock.request('screen')
+        this.wakeLock = await navigator.wakeLock.request('screen');
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn('Wake lock request failed:', e);
+    }
   },
 
   releaseWakeLock() {
     if (this.wakeLock) {
-      this.wakeLock.release().catch(() => {})
-      this.wakeLock = null
+      this.wakeLock.release().catch(function() {});
+      this.wakeLock = null;
     }
   },
 
   getPhase() {
-    return this.protocol.phases[this.phaseIdx]
+    if (!this.protocol || !this.protocol.phases) return null;
+    return this.protocol.phases[this.phaseIdx] || null;
   },
 
   enterPhase() {
-    const p = this.getPhase()
-    document.getElementById('phase-name').textContent = p.name
-    document.getElementById('instruction').textContent = p.instruction
+    const p = this.getPhase();
+    if (!p) {
+      this.complete();
+      return;
+    }
+
+    const phaseKey = 'protocol.' + this.protocol.id + '.phase.' + this.phaseIdx;
+    this.el.phaseName.textContent = I18n.t(phaseKey + '.name', null, p.name);
+    this.el.instruction.textContent = I18n.t(phaseKey + '.instruction', null, p.instruction);
 
     const rt = this.protocol.rounds > 1
-      ? `Round ${this.round + 1} of ${this.protocol.rounds}`
-      : ''
-    document.getElementById('round-info').textContent = rt
+      ? I18n.t('app.roundOf', { current: this.round + 1, total: this.protocol.rounds })
+      : '';
+    this.el.roundInfo.textContent = rt;
 
-    if (this.settings.sound) Audio.chime()
-    if (this.settings.vibration) Haptic.pulse()
+    if (this.settings.sound) AudioManager.chime();
+    if (this.settings.vibration) Haptic.pulse();
 
-    this.phaseStart = performance.now()
-    this.lastAudioSec = null
-    this.tick()
+    if (p.waitForTap) {
+      this.el.circle.style.cursor = 'pointer';
+      this.el.circle.setAttribute('tabindex', '0');
+      this.el.circle.setAttribute('role', 'button');
+      this.el.circle.setAttribute('aria-label', I18n.t('app.tapToAdvance'));
+    } else {
+      this.el.circle.style.cursor = '';
+      this.el.circle.removeAttribute('tabindex');
+      this.el.circle.removeAttribute('role');
+      this.el.circle.removeAttribute('aria-label');
+    }
+
+    this.phaseStart = performance.now();
+    this.lastAudioSec = -1;
+    this.tick();
   },
 
   nextPhase() {
-    this.phaseIdx++
+    this.phaseIdx++;
     if (this.phaseIdx >= this.protocol.phases.length) {
-      this.round++
-      this.phaseIdx = 0
+      this.round++;
+      this.phaseIdx = 0;
       if (this.round >= this.protocol.rounds) {
-        this.complete()
-        return
+        this.complete();
+        return;
       }
     }
-    this.enterPhase()
+    this.enterPhase();
   },
 
   complete() {
-    this.state = 'idle'
-    cancelAnimationFrame(this.rafId)
-    this.releaseWakeLock()
+    this.state = 'idle';
+    cancelAnimationFrame(this.rafId);
+    this.rafId = null;
+    this.releaseWakeLock();
 
-    document.getElementById('phase-name').textContent = 'Session Complete'
-    document.getElementById('instruction').textContent = 'Great job! Take a moment.'
-    document.getElementById('round-info').textContent = ''
-    document.getElementById('timer-display').textContent = ''
-    document.getElementById('action-btn').textContent = 'Start Again'
+    this.el.phaseName.textContent = I18n.t('app.sessionComplete');
+    this.el.instruction.textContent = I18n.t('app.greatJob');
+    this.el.roundInfo.textContent = '';
+    this.el.timerDisplay.textContent = '';
+    this.el.actionBtn.textContent = I18n.t('app.startAgain');
 
-    const circle = document.getElementById('circle')
-    circle.style.transform = 'scale(1)'
-    circle.className = ''
-    document.getElementById('circle-glow').className = ''
+    this.el.circle.style.transform = 'scale(1)';
+    this.el.circle.className = '';
+    this.el.circle.style.cursor = '';
+    this.el.circle.removeAttribute('tabindex');
+    this.el.circle.removeAttribute('role');
+    this.el.circle.removeAttribute('aria-label');
+    this.el.circleGlow.className = '';
 
-    if (this.settings.sound) Audio.complete()
-    if (this.settings.vibration) Haptic.pattern([100, 50, 100])
+    if (this.settings.sound) AudioManager.complete();
+    if (this.settings.vibration) Haptic.pattern([100, 50, 100]);
   },
 
   tick() {
-    if (this.state !== 'running') return
+    if (this.state !== 'running') return;
 
-    const elapsed = (performance.now() - this.phaseStart) / 1000
-    const phase = this.getPhase()
+    const elapsed = (performance.now() - this.phaseStart) / 1000;
+    const phase = this.getPhase();
+    if (!phase) return;
 
-    let result
+    let result;
 
     switch (phase.type) {
       case 'cyclic':
-        result = this.tickCyclic(elapsed, phase)
-        break
+        result = this.tickCyclic(elapsed, phase);
+        break;
       case 'hold-empty':
-        result = this.tickHoldEmpty(elapsed, phase)
-        break
+        result = this.tickHoldEmpty(elapsed, phase);
+        break;
       case 'hold-full':
-        result = this.tickHoldFull(elapsed, phase)
-        break
+        result = this.tickHoldFull(elapsed, phase);
+        break;
       case 'timed':
-        result = this.tickTimed(elapsed, phase)
-        break
+        result = this.tickTimed(elapsed, phase);
+        break;
       case 'rest':
-        result = this.tickRest(elapsed, phase)
-        break
+        result = this.tickRest(elapsed, phase);
+        break;
       default:
-        result = { scale: 1, cls: '', display: '', done: true }
+        result = { scale: 1, cls: '', display: '', done: true };
     }
 
-    const circle = document.getElementById('circle')
-    circle.style.transform = `scale(${result.scale})`
-    circle.className = result.cls
-    document.getElementById('timer-display').textContent = result.display
+    this.el.circle.style.transform = 'scale(' + result.scale + ')';
+    this.el.circle.className = result.cls;
+    this.el.circleGlow.className = GLOW_CLASS_MAP[result.cls] || '';
 
-    const glow = document.getElementById('circle-glow')
-    const glowMap = {
-      'breath-inhale': 'glow-inhale',
-      'breath-exhale': 'glow-exhale',
-      'breath-hold-empty': 'glow-hold-empty',
-      'breath-hold-full': 'glow-hold-full'
+    if (this.el.timerDisplay.textContent !== result.display) {
+      this.el.timerDisplay.textContent = result.display;
     }
-    glow.className = glowMap[result.cls] || ''
 
     if (this.settings.sound && result.remainingSec !== undefined) {
-      this.checkAudioCue(result.remainingSec)
+      this.checkAudioCue(result.remainingSec);
     }
 
     if (result.done) {
-      this.nextPhase()
-      return
+      this.nextPhase();
+      return;
     }
 
-    this.rafId = requestAnimationFrame(() => this.tick())
+    this.rafId = requestAnimationFrame(function() { App.tick(); });
   },
 
   tickCyclic(elapsed, phase) {
-    const cycleDur = phase.inhale + phase.exhale
-    const pos = elapsed % cycleDur
-    const idx = Math.floor(elapsed / cycleDur)
+    const cycleDur = phase.inhale + phase.exhale;
+    const pos = elapsed % cycleDur;
+    const idx = Math.floor(elapsed / cycleDur);
 
-    let scale, cls
+    let scale, cls;
+    const phaseKey = 'protocol.' + this.protocol.id + '.phase.' + this.phaseIdx;
     if (pos < phase.inhale) {
-      const t = pos / phase.inhale
-      scale = 1 + t * 0.3
-      cls = 'breath-inhale'
-      document.getElementById('instruction').textContent = phase.instruction
+      const t = pos / phase.inhale;
+      scale = 1 + t * 0.3;
+      cls = 'breath-inhale';
+      this.el.instruction.textContent = I18n.t(phaseKey + '.instruction', null, phase.instruction);
     } else {
-      const t = (pos - phase.inhale) / phase.exhale
-      scale = 1.3 - t * 0.3
-      cls = 'breath-exhale'
-      document.getElementById('instruction').textContent = phase.instructionAlt
+      const t = (pos - phase.inhale) / phase.exhale;
+      scale = 1.3 - t * 0.3;
+      cls = 'breath-exhale';
+      this.el.instruction.textContent = I18n.t(phaseKey + '.instructionAlt', null, phase.instructionAlt);
     }
 
-    const num = phase.cycles - idx
-    const done = idx >= phase.cycles
+    const num = phase.cycles - idx;
+    const done = idx >= phase.cycles;
 
-    return { scale, cls, display: num > 0 ? String(num) : '', remainingSec: undefined, done }
+    return { scale: scale, cls: cls, display: num > 0 ? String(num) : '', remainingSec: undefined, done: done };
   },
 
   tickHoldEmpty(elapsed, phase) {
     if (elapsed < 1) {
-      const t = elapsed / 1
+      const t = elapsed / 1;
       return {
         scale: 1 - t * 0.3,
         cls: 'breath-exhale',
         display: '',
         remainingSec: undefined,
         done: false
-      }
+      };
     }
 
     return {
       scale: 0.7,
       cls: 'breath-hold-empty',
-      display: `${(elapsed - 1).toFixed(0)}s`,
+      display: (elapsed - 1).toFixed(0) + 's',
       remainingSec: undefined,
       done: false
-    }
+    };
   },
 
   tickHoldFull(elapsed, phase) {
     if (elapsed < 2) {
-      const t = elapsed / 2
+      const t = elapsed / 2;
       return {
         scale: 1 + t * 0.3,
         cls: 'breath-inhale',
         display: '',
         remainingSec: undefined,
         done: false
-      }
+      };
     }
 
-    const holdElapsed = elapsed - 2
-    const remaining = Math.max(0, phase.duration - holdElapsed)
+    const holdElapsed = elapsed - 2;
+    const remaining = Math.max(0, phase.duration - holdElapsed);
 
     return {
       scale: 1.3,
       cls: 'breath-hold-full',
-      display: `${remaining.toFixed(0)}s`,
+      display: remaining.toFixed(0) + 's',
       remainingSec: remaining,
       done: elapsed >= phase.duration + 2
-    }
+    };
   },
 
   tickTimed(elapsed, phase) {
-    const remaining = Math.max(0, phase.duration - elapsed)
-    const t = Math.min(elapsed / phase.duration, 1)
+    const remaining = Math.max(0, phase.duration - elapsed);
+    const t = Math.min(elapsed / phase.duration, 1);
 
-    let scale, cls
+    let scale, cls;
     switch (phase.breathDir) {
       case 'in':
-        scale = 1 + t * 0.3
-        cls = 'breath-inhale'
-        break
+        scale = 1 + t * 0.3;
+        cls = 'breath-inhale';
+        break;
       case 'out':
-        scale = 1 + (1 - t) * 0.3
-        cls = 'breath-exhale'
-        break
+        scale = 1 + (1 - t) * 0.3;
+        cls = 'breath-exhale';
+        break;
       case 'hold':
-        scale = 1.3
-        cls = 'breath-hold-full'
-        break
+        scale = 1.3;
+        cls = 'breath-hold-full';
+        break;
       case 'hold-empty':
-        scale = 0.7
-        cls = 'breath-hold-empty'
-        break
+        scale = 0.7;
+        cls = 'breath-hold-empty';
+        break;
       default:
-        scale = 1
-        cls = ''
+        scale = 1;
+        cls = '';
     }
 
     return {
-      scale,
-      cls,
-      display: `${Math.ceil(remaining).toFixed(0)}s`,
+      scale: scale,
+      cls: cls,
+      display: Math.ceil(remaining).toFixed(0) + 's',
       remainingSec: remaining,
       done: elapsed >= phase.duration
-    }
+    };
   },
 
   tickRest(elapsed, phase) {
-    const remaining = Math.max(0, phase.duration - elapsed)
-    const t = Math.min(elapsed / 3, 1)
+    const remaining = Math.max(0, phase.duration - elapsed);
+    const rampDuration = Math.min(phase.duration, 3);
+    const t = Math.min(elapsed / rampDuration, 1);
     return {
       scale: 0.7 + t * 0.3,
       cls: 'breath-exhale',
-      display: `${Math.ceil(remaining).toFixed(0)}s`,
+      display: Math.ceil(remaining).toFixed(0) + 's',
       remainingSec: remaining,
       done: elapsed >= phase.duration
-    }
+    };
   },
 
   checkAudioCue(remainingSec) {
-    const sec = Math.ceil(remainingSec)
+    const sec = Math.ceil(remainingSec);
     if (sec > 0 && sec <= 3 && sec !== this.lastAudioSec) {
-      this.lastAudioSec = sec
-      Audio.tick()
+      this.lastAudioSec = sec;
+      AudioManager.tick();
     }
   },
 
   showIdle() {
-    document.getElementById('circle').style.transform = 'scale(1)'
-    document.getElementById('circle').className = ''
-    document.getElementById('timer-display').textContent = 'Ready'
-    document.getElementById('phase-name').textContent = ''
-    document.getElementById('instruction').textContent = 'Choose a protocol and press Start'
-    document.getElementById('round-info').textContent = ''
-    document.getElementById('circle-glow').className = ''
+    const p = Protocols.get(this.settings.protocolId);
+    this.el.circle.style.transform = 'scale(1)';
+    this.el.circle.className = '';
+    this.el.circle.style.cursor = '';
+    this.el.circle.removeAttribute('tabindex');
+    this.el.circle.removeAttribute('role');
+    this.el.circle.removeAttribute('aria-label');
+    this.el.timerDisplay.textContent = I18n.t('app.ready');
+    this.el.phaseName.textContent = p ? I18n.t('protocol.' + p.id + '.name', null, p.name) : '';
+    this.el.instruction.textContent = I18n.t('app.chooseProtocol');
+    this.el.protocolDesc.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
+    this.el.roundInfo.textContent = '';
+    this.el.circleGlow.className = '';
+    this.updateProtocolDesc();
+  },
+
+  updateStrings() {
+    this.populateProtocols();
+    document.title = I18n.t('app.title');
+    this.el.headerTitle.textContent = I18n.t('app.title');
+    this.el.settingsBtn.setAttribute('aria-label', I18n.t('app.settings'));
+    this.el.settingsPanel.setAttribute('aria-label', I18n.t('app.settings'));
+    if (this.el.settingsTitle) this.el.settingsTitle.textContent = I18n.t('app.settings');
+    if (this.el.labelProtocol) this.el.labelProtocol.textContent = I18n.t('app.settingsProtocol');
+    if (this.el.labelLanguage) this.el.labelLanguage.textContent = I18n.t('app.settingsLanguage');
+    if (this.el.labelSound) this.el.labelSound.textContent = I18n.t('app.settingsSound');
+    if (this.el.labelVibration) this.el.labelVibration.textContent = I18n.t('app.settingsVibration');
+    if (this.el.settingsClose) this.el.settingsClose.textContent = I18n.t('app.settingsClose');
+    if (this.state === 'running') {
+      this.el.actionBtn.textContent = I18n.t('app.end');
+    } else {
+      this.el.actionBtn.textContent = I18n.t('app.start');
+    }
+  },
+
+  updateProtocolDesc() {
+    const p = Protocols.get(this.settings.protocolId);
+    this.el.settingsProtocolDesc.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
   },
 
   toggleSettings(show) {
-    document.getElementById('settings-panel').setAttribute('aria-hidden', String(!show))
-    document.getElementById('sound-toggle').checked = this.settings.sound
-    document.getElementById('vibration-toggle').checked = this.settings.vibration
-    document.getElementById('protocol-select').value = this.settings.protocolId
+    const panel = this.el.settingsPanel;
+    panel.setAttribute('aria-hidden', String(!show));
+
+    if (show) {
+      this.el.soundToggle.checked = this.settings.sound;
+      this.el.vibrationToggle.checked = this.settings.vibration;
+      this.el.protocolSelect.value = this.settings.protocolId;
+      this.el.languageSelect.value = I18n.getLocale();
+      this.el.settingsClose.textContent = I18n.t('app.settingsClose');
+      this.updateProtocolDesc();
+      setTimeout(function() { App.el.protocolSelect.focus(); }, 50);
+    } else {
+      this.el.settingsBtn.focus();
+    }
   },
 
   saveSettings() {
     try {
-      localStorage.setItem('breathing-settings', JSON.stringify(this.settings))
-    } catch (e) {}
+      localStorage.setItem('breathing-settings', JSON.stringify(this.settings));
+    } catch (e) {
+      console.warn('Failed to save settings:', e);
+    }
   },
 
   loadSettings() {
     try {
-      const saved = localStorage.getItem('breathing-settings')
-      if (saved) Object.assign(this.settings, JSON.parse(saved))
-    } catch (e) {}
+      const saved = localStorage.getItem('breathing-settings');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(this.settings, parsed);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load settings:', e);
+    }
   }
-}
+};
 
-document.addEventListener('DOMContentLoaded', () => App.init())
+document.addEventListener('DOMContentLoaded', function() { App.init(); });

@@ -472,7 +472,7 @@ const App = {
   updateStrings() {
     this.populateProtocols();
     document.title = I18n.t('app.title');
-    this.el.headerTitle.textContent = I18n.t('app.title');
+    if (this.el.headerTitle) this.el.headerTitle.textContent = I18n.t('app.title');
     this.el.settingsBtn.setAttribute('aria-label', I18n.t('app.settings'));
     this.el.settingsPanel.setAttribute('aria-label', I18n.t('app.settings'));
     if (this.el.settingsTitle) this.el.settingsTitle.textContent = I18n.t('app.settings');

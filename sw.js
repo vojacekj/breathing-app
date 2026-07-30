@@ -1,4 +1,4 @@
-const CACHE = 'breathing-v2';
+const CACHE = 'breathing-v3';
 const ASSETS = [
   '/',
   '/index.html',

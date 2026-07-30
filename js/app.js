@@ -125,6 +125,11 @@ const App = {
       App.saveSettings();
     });
 
+    if (!Haptic.supported) {
+      this.el.vibrationToggle.disabled = true;
+      this.settings.vibration = false;
+    }
+
     this.el.circle.addEventListener('click', function() { App.onCircleTap(); });
     this.el.circle.addEventListener('keydown', function(e) {
       if (e.key === 'Enter' || e.key === ' ') {

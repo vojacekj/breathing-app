@@ -1,23 +1,31 @@
 'use strict';
 
 const Haptic = {
-  /** @param {number} [duration=30] */
-  pulse(duration = 30) {
-    if (!navigator.vibrate) return;
+  get supported() {
+    return 'vibrate' in navigator;
+  },
+
+  /** @param {number} [duration=50] */
+  pulse(duration) {
+    if (!this.supported) return false;
     try {
-      navigator.vibrate(duration);
+      navigator.vibrate(duration || 50);
+      return true;
     } catch (e) {
       console.warn('Vibration failed:', e);
+      return false;
     }
   },
 
   /** @param {number[]} pattern */
   pattern(pattern) {
-    if (!navigator.vibrate) return;
+    if (!this.supported) return false;
     try {
       navigator.vibrate(pattern);
+      return true;
     } catch (e) {
       console.warn('Vibration pattern failed:', e);
+      return false;
     }
   }
 };

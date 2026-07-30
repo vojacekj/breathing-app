@@ -1,0 +1,87 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+test('page loads with correct title', async ({ page }) => {
+  await expect(page).toHaveTitle('Breathing');
+  await expect(page.locator('header h1')).toHaveText('Breathing');
+});
+
+test('action button shows Start initially', async ({ page }) => {
+  await expect(page.locator('#action-btn')).toHaveText('Start');
+});
+
+test('settings panel opens on gear click and closes on close button', async ({ page }) => {
+  const panel = page.locator('#settings-panel');
+  await expect(panel).toHaveAttribute('aria-hidden', 'true');
+
+  await page.locator('#settings-btn').click();
+  await expect(panel).toHaveAttribute('aria-hidden', 'false');
+
+  await page.locator('#settings-close').click();
+  await expect(panel).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('settings panel closes on Escape', async ({ page }) => {
+  const panel = page.locator('#settings-panel');
+  await page.locator('#settings-btn').click();
+  await expect(panel).toHaveAttribute('aria-hidden', 'false');
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('protocol select has three options', async ({ page }) => {
+  await page.locator('#settings-btn').click();
+  const options = page.locator('#protocol-select option');
+  await expect(options).toHaveCount(3);
+  await expect(options.nth(0)).toHaveText('Power Breath Hold');
+  await expect(options.nth(1)).toHaveText('Box Breathing');
+  await expect(options.nth(2)).toHaveText('4-7-8 Breathing');
+});
+
+test('changing protocol updates description', async ({ page }) => {
+  await page.locator('#settings-btn').click();
+  await page.locator('#protocol-select').selectOption('box');
+  const desc = page.locator('#settings-protocol-desc');
+  await expect(desc).not.toBeEmpty();
+});
+
+test('switching to Czech updates UI language', async ({ page }) => {
+  await page.locator('#settings-btn').click();
+  await page.locator('#language-select').selectOption('cs');
+  await expect(page.locator('header h1')).toHaveText('Dýchání');
+
+  await page.locator('#settings-close').click();
+  await expect(page.locator('#action-btn')).toHaveText('Start');
+});
+
+test('switching back to English restores language', async ({ page }) => {
+  await page.locator('#settings-btn').click();
+  await page.locator('#language-select').selectOption('cs');
+  await page.locator('#language-select').selectOption('en');
+  await page.locator('#settings-close').click();
+  await expect(page.locator('header h1')).toHaveText('Breathing');
+});
+
+test('Start button changes to End when session begins', async ({ page }) => {
+  const btn = page.locator('#action-btn');
+  await btn.click();
+  await expect(btn).toHaveText('End');
+});
+
+test('circle is rendered', async ({ page }) => {
+  const circle = page.locator('#circle');
+  await expect(circle).toBeVisible();
+});
+
+test('offline page renders', async ({ page }) => {
+  await page.goto('/offline.html');
+  await expect(page.locator('h1')).toHaveText("You're offline");
+});
+
+test('circle glow element exists', async ({ page }) => {
+  await expect(page.locator('#circle-glow')).toBeVisible();
+});

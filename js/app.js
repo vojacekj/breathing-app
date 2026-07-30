@@ -163,7 +163,7 @@ const App = {
     const circle = document.getElementById('circle')
     circle.style.transform = 'scale(1)'
     circle.className = ''
-    document.getElementById('circle-glow').style.opacity = '1'
+    document.getElementById('circle-glow').className = ''
 
     if (this.settings.sound) Audio.complete()
     if (this.settings.vibration) Haptic.pattern([100, 50, 100])
@@ -203,11 +203,13 @@ const App = {
     document.getElementById('timer-display').textContent = result.display
 
     const glow = document.getElementById('circle-glow')
-    if (result.cls === 'breath-inhale' || result.cls === 'breath-hold-full') {
-      glow.style.opacity = '1'
-    } else {
-      glow.style.opacity = '0.5'
+    const glowMap = {
+      'breath-inhale': 'glow-inhale',
+      'breath-exhale': 'glow-exhale',
+      'breath-hold-empty': 'glow-hold-empty',
+      'breath-hold-full': 'glow-hold-full'
     }
+    glow.className = glowMap[result.cls] || ''
 
     if (this.settings.sound && result.remainingSec !== undefined) {
       this.checkAudioCue(result.remainingSec)
@@ -353,7 +355,7 @@ const App = {
     document.getElementById('phase-name').textContent = ''
     document.getElementById('instruction').textContent = 'Choose a protocol and press Start'
     document.getElementById('round-info').textContent = ''
-    document.getElementById('circle-glow').style.opacity = '1'
+    document.getElementById('circle-glow').className = ''
   },
 
   toggleSettings(show) {

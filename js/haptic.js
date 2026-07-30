@@ -4,10 +4,10 @@ const Haptic = {
   _strength: 'medium',
 
   levels: {
-    low: { pulse: 80, transition: [80, 50, 80], complete: [100, 50, 100, 50, 100] },
-    medium: { pulse: 150, transition: [150, 50, 150], complete: [200, 80, 200] },
-    high: { pulse: 300, transition: [200, 80, 200], complete: [300, 100, 300, 100, 300] },
-    ultra: { pulse: 500, transition: [400, 100, 400], complete: [500, 150, 500, 150, 500] }
+    low: { pulse: 150, transition: [150, 50, 150], complete: [200, 80, 200] },
+    medium: { pulse: 300, transition: [200, 80, 200], complete: [300, 100, 300, 100, 300] },
+    high: { pulse: 500, transition: [400, 100, 400], complete: [500, 150, 500, 150, 500] },
+    ultra: { pulse: 800, transition: [600, 100, 600], complete: [800, 150, 800, 150, 800] }
   },
 
   get supported() {

@@ -21,7 +21,7 @@ const App = {
   settings: {
     sound: true,
     vibration: true,
-    vibrationStrength: 'medium',
+    vibrationStrength: 'low',
     protocolId: 'power-hold'
   },
 

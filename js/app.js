@@ -21,6 +21,7 @@ const App = {
   settings: {
     sound: true,
     vibration: true,
+    vibrationStrength: 'medium',
     protocolId: 'power-hold'
   },
 
@@ -72,7 +73,10 @@ const App = {
       roundsInput: document.getElementById('rounds-input'),
       roundsDecr: document.getElementById('rounds-decr'),
       roundsIncr: document.getElementById('rounds-incr'),
-      labelRounds: document.getElementById('label-rounds')
+      labelRounds: document.getElementById('label-rounds'),
+      vibrationStrengthRow: document.getElementById('vibration-strength-row'),
+      vibrationStrengthLabel: document.getElementById('label-strength'),
+      strengthBtns: document.querySelectorAll('.strength-btn')
     };
   },
 
@@ -125,8 +129,19 @@ const App = {
       App.saveSettings();
     });
 
+    this.el.strengthBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const level = btn.getAttribute('data-strength');
+        App.settings.vibrationStrength = level;
+        Haptic.setStrength(level);
+        App.saveSettings();
+        App.updateStrengthBtns();
+      });
+    });
+
     if (!Haptic.supported) {
       this.el.vibrationToggle.disabled = true;
+      this.el.vibrationStrengthRow.classList.add('hidden');
       this.settings.vibration = false;
     }
 
@@ -167,7 +182,7 @@ const App = {
 
     const phase = this.getPhase();
     if (phase && phase.waitForTap) {
-    if (this.settings.vibration) Haptic.pattern([150, 50, 150]);
+    if (this.settings.vibration) Haptic.transition();
       this.nextPhase();
     }
   },
@@ -295,7 +310,7 @@ const App = {
     this.el.circleGlow.className = '';
 
     if (this.settings.sound) AudioManager.complete();
-    if (this.settings.vibration) Haptic.pattern([200, 100, 200]);
+    if (this.settings.vibration) Haptic.complete();
   },
 
   tick() {
@@ -503,6 +518,7 @@ const App = {
     if (this.el.labelRounds) this.el.labelRounds.textContent = I18n.t('app.rounds');
     if (this.el.labelSound) this.el.labelSound.textContent = I18n.t('app.settingsSound');
     if (this.el.labelVibration) this.el.labelVibration.textContent = I18n.t('app.settingsVibration');
+    if (this.el.vibrationStrengthLabel) this.el.vibrationStrengthLabel.textContent = I18n.t('app.settingsStrength');
     if (this.el.settingsClose) this.el.settingsClose.textContent = I18n.t('app.settingsClose');
     this.updateLocaleBtns();
     if (this.state === 'running') {
@@ -521,6 +537,15 @@ const App = {
 
   updateRoundsLabel() {
     this.el.roundsInput.value = Protocols.getRounds(this.settings.protocolId);
+  },
+
+  updateStrengthBtns() {
+    const current = this.settings.vibrationStrength;
+    this.el.strengthBtns.forEach(function(btn) {
+      const isActive = btn.getAttribute('data-strength') === current;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
   },
 
   updateLocaleBtns() {
@@ -546,6 +571,7 @@ const App = {
       this.el.soundToggle.checked = this.settings.sound;
       this.el.vibrationToggle.checked = this.settings.vibration;
       this.el.settingsClose.textContent = I18n.t('app.settingsClose');
+      this.updateStrengthBtns();
       setTimeout(function() { App.el.settingsClose.focus(); }, 50);
     } else {
       this.el.settingsBtn.focus();
@@ -572,6 +598,7 @@ const App = {
     } catch (e) {
       console.warn('Failed to load settings:', e);
     }
+    Haptic.setStrength(this.settings.vibrationStrength);
   }
 };
 

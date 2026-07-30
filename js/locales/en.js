@@ -17,6 +17,7 @@ I18n.addLocale('en', {
   'app.rounds': 'Rounds',
   'app.settingsSound': 'Sound',
   'app.settingsVibration': 'Vibration',
+  'app.settingsStrength': 'Strength',
   'app.settingsClose': 'Close',
   'app.offlineTitle': 'You\'re offline',
   'app.offlineMessage': 'Please connect to the internet and try again to use the Breathing app.',

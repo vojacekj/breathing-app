@@ -17,6 +17,7 @@ I18n.addLocale('cs', {
   'app.rounds': 'Kol',
   'app.settingsSound': 'Zvuk',
   'app.settingsVibration': 'Vibrace',
+  'app.settingsStrength': 'Síla',
   'app.settingsClose': 'Zavřít',
   'app.offlineTitle': 'Jste offline',
   'app.offlineMessage': 'Pro použití aplikace Dýchání se připojte k internetu.',

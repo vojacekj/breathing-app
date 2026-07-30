@@ -499,3 +499,46 @@ input[type="checkbox"]:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
+
+#vibration-strength-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#vibration-strength-row.hidden {
+  display: none;
+}
+
+#label-strength {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.strength-group {
+  display: flex;
+  gap: 4px;
+}
+
+.strength-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.strength-btn:hover {
+  color: #e0e0f0;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.strength-btn.active {
+  color: #fff;
+  border-color: #7c4dff;
+  background: rgba(124, 77, 255, 0.2);
+}

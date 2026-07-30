@@ -1,0 +1,22 @@
+{
+  "name": "Breathing",
+  "short_name": "Breathing",
+  "description": "Guided breathing exercises including Power Breath Hold, Box Breathing, and 4-7-8",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a1a",
+  "theme_color": "#0a0a1a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

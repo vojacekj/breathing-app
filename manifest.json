@@ -2,7 +2,7 @@
   "name": "Breathing",
   "short_name": "Breathing",
   "description": "Guided breathing exercises including Wim Hof, Box Breathing, and 4-7-8",
-  "start_url": "/",
+  "start_url": "/breathing-app/",
   "display": "standalone",
   "background_color": "#0a0a1a",
   "theme_color": "#0a0a1a",

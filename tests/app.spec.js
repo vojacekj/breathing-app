@@ -67,6 +67,23 @@ test('Start button changes to End when session begins', async ({ page }) => {
   await expect(btn).toHaveText('End');
 });
 
+test('rounds control adjusts value', async ({ page }) => {
+  const input = page.locator('#rounds-input');
+  await expect(input).toHaveValue('3');
+  await page.locator('#rounds-incr').click();
+  await expect(input).toHaveValue('4');
+  await page.locator('#rounds-decr').click();
+  await expect(input).toHaveValue('3');
+});
+
+test('rounds control hidden during exercise', async ({ page }) => {
+  await expect(page.locator('#rounds-control')).toBeVisible();
+  await page.locator('#action-btn').click();
+  await expect(page.locator('#rounds-control')).not.toBeVisible();
+  await page.locator('#action-btn').click();
+  await expect(page.locator('#rounds-control')).toBeVisible();
+});
+
 test('protocol selector hidden during exercise', async ({ page }) => {
   await expect(page.locator('#idle-protocol')).toBeVisible();
   await page.locator('#action-btn').click();

@@ -136,5 +136,44 @@ const Protocols = {
   /** @returns {Protocol[]} */
   getAll() {
     return Object.values(this.list);
+  },
+
+  /** @type {Object<string, number>} */
+  roundOverrides: {},
+
+  /** @param {string} id @returns {number} */
+  getRounds(id) {
+    const p = this.list[id];
+    if (!p) return 3;
+    return this.roundOverrides[id] !== undefined ? this.roundOverrides[id] : p.rounds;
+  },
+
+  /** @param {string} id @param {number} n */
+  setRounds(id, n) {
+    const p = this.list[id];
+    if (!p) return;
+    n = Math.max(1, Math.min(99, Math.round(n)));
+    this.roundOverrides[id] = n;
+    try {
+      localStorage.setItem('breathing-rounds', JSON.stringify(this.roundOverrides));
+    } catch (e) {
+      console.warn('Failed to save rounds overrides:', e);
+    }
+  },
+
+  loadRoundOverrides() {
+    try {
+      const saved = localStorage.getItem('breathing-rounds');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          this.roundOverrides = parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load rounds overrides:', e);
+    }
   }
 };
+
+Protocols.loadRoundOverrides();

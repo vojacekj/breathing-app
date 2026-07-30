@@ -14,6 +14,7 @@ I18n.addLocale('en', {
   'app.settings': 'Settings',
   'app.settingsProtocol': 'Protocol',
   'app.settingsLanguage': 'Language',
+  'app.rounds': 'Rounds',
   'app.settingsSound': 'Sound',
   'app.settingsVibration': 'Vibration',
   'app.settingsClose': 'Close',

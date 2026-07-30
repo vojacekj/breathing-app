@@ -43,6 +43,14 @@
       <div id="idle-protocol" class="idle-only">
         <select id="protocol-select-main"></select>
         <p id="protocol-desc-main" class="protocol-desc"></p>
+        <div id="rounds-control">
+          <label for="rounds-input" id="label-rounds">Rounds</label>
+          <div id="rounds-input-group">
+            <button id="rounds-decr" aria-label="Decrease rounds">−</button>
+            <input type="number" id="rounds-input" value="3" min="1" max="99" readonly>
+            <button id="rounds-incr" aria-label="Increase rounds">+</button>
+          </div>
+        </div>
       </div>
       <button id="action-btn">Start</button>
     </main>

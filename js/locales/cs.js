@@ -14,6 +14,7 @@ I18n.addLocale('cs', {
   'app.settings': 'Nastavení',
   'app.settingsProtocol': 'Protokol',
   'app.settingsLanguage': 'Jazyk',
+  'app.rounds': 'Kol',
   'app.settingsSound': 'Zvuk',
   'app.settingsVibration': 'Vibrace',
   'app.settingsClose': 'Zavřít',

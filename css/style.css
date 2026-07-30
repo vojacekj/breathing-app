@@ -246,6 +246,73 @@ main {
   text-align: center;
 }
 
+#rounds-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+#label-rounds {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+#rounds-input-group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#rounds-decr,
+#rounds-incr {
+  background: none;
+  border: none;
+  color: #e0e0f0;
+  font-size: 1.2rem;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+#rounds-decr:hover,
+#rounds-incr:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#rounds-decr:active,
+#rounds-incr:active {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+#rounds-input {
+  width: 48px;
+  height: 36px;
+  text-align: center;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  background: #0a0a1a;
+  color: #e0e0f0;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+#rounds-input::-webkit-inner-spin-button,
+#rounds-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 #action-btn {
   width: 100%;
   padding: 18px;

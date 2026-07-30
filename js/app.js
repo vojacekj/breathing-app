@@ -67,7 +67,12 @@ const App = {
       localeSwitcher: document.getElementById('locale-switcher'),
       protocolSelectMain: document.getElementById('protocol-select-main'),
       protocolDescMain: document.getElementById('protocol-desc-main'),
-      idleProtocol: document.getElementById('idle-protocol')
+      idleProtocol: document.getElementById('idle-protocol'),
+      roundsControl: document.getElementById('rounds-control'),
+      roundsInput: document.getElementById('rounds-input'),
+      roundsDecr: document.getElementById('rounds-decr'),
+      roundsIncr: document.getElementById('rounds-incr'),
+      labelRounds: document.getElementById('label-rounds')
     };
   },
 
@@ -97,6 +102,9 @@ const App = {
       App.updateProtocolDesc();
       if (App.state === 'idle') App.showIdle();
     });
+
+    this.el.roundsDecr.addEventListener('click', function() { App.adjustRounds(-1); });
+    this.el.roundsIncr.addEventListener('click', function() { App.adjustRounds(1); });
 
     this.el.localeSwitcher.addEventListener('click', function(e) {
       const btn = e.target.closest('.locale-btn');
@@ -160,12 +168,17 @@ const App = {
   },
 
   async start() {
-    this.protocol = Protocols.get(this.settings.protocolId);
-    if (!this.protocol) {
+    const base = Protocols.get(this.settings.protocolId);
+    if (!base) {
       console.warn('Protocol not found:', this.settings.protocolId);
       this.settings.protocolId = 'power-hold';
       this.protocol = Protocols.get('power-hold');
       this.saveSettings();
+    } else {
+      this.protocol = {
+        ...base,
+        rounds: Protocols.getRounds(this.settings.protocolId)
+      };
     }
     this.round = 0;
     this.phaseIdx = 0;
@@ -471,6 +484,7 @@ const App = {
     this.el.circleGlow.className = '';
     this.el.idleProtocol.classList.remove('hidden');
     this.updateProtocolDesc();
+    this.updateRoundsLabel();
     this.updateLocaleBtns();
   },
 
@@ -481,6 +495,7 @@ const App = {
     this.el.settingsBtn.setAttribute('aria-label', I18n.t('app.settings'));
     this.el.settingsPanel.setAttribute('aria-label', I18n.t('app.settings'));
     if (this.el.settingsTitle) this.el.settingsTitle.textContent = I18n.t('app.settings');
+    if (this.el.labelRounds) this.el.labelRounds.textContent = I18n.t('app.rounds');
     if (this.el.labelSound) this.el.labelSound.textContent = I18n.t('app.settingsSound');
     if (this.el.labelVibration) this.el.labelVibration.textContent = I18n.t('app.settingsVibration');
     if (this.el.settingsClose) this.el.settingsClose.textContent = I18n.t('app.settingsClose');
@@ -490,6 +505,17 @@ const App = {
     } else {
       this.el.actionBtn.textContent = I18n.t('app.start');
     }
+  },
+
+  adjustRounds(delta) {
+    const id = this.settings.protocolId;
+    const current = Protocols.getRounds(id);
+    Protocols.setRounds(id, current + delta);
+    this.el.roundsInput.value = Protocols.getRounds(id);
+  },
+
+  updateRoundsLabel() {
+    this.el.roundsInput.value = Protocols.getRounds(this.settings.protocolId);
   },
 
   updateLocaleBtns() {

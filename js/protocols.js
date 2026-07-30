@@ -1,8 +1,8 @@
 const Protocols = {
   list: {
-    'wim-hof': {
-      id: 'wim-hof',
-      name: 'Wim Hof Method',
+    'power-hold': {
+      id: 'power-hold',
+      name: 'Power Breath Hold',
       description: '3 rounds of power breathing, breath retention, and recovery',
       rounds: 3,
       phases: [

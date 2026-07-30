@@ -11,7 +11,7 @@ const App = {
   settings: {
     sound: true,
     vibration: true,
-    protocolId: 'wim-hof'
+    protocolId: 'power-hold'
   },
 
   init() {

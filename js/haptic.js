@@ -5,11 +5,11 @@ const Haptic = {
     return 'vibrate' in navigator;
   },
 
-  /** @param {number} [duration=50] */
+  /** @param {number} [duration=100] */
   pulse(duration) {
     if (!this.supported) return false;
     try {
-      navigator.vibrate(duration || 50);
+      navigator.vibrate(duration || 100);
       return true;
     } catch (e) {
       console.warn('Vibration failed:', e);

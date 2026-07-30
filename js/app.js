@@ -51,14 +51,10 @@ const App = {
       settingsBtn: document.getElementById('settings-btn'),
       settingsPanel: document.getElementById('settings-panel'),
       settingsTitle: document.querySelector('#settings-content h2'),
-      labelProtocol: document.getElementById('label-protocol'),
-      labelLanguage: document.getElementById('label-language'),
       labelSound: document.getElementById('label-sound'),
       labelVibration: document.getElementById('label-vibration'),
       settingsClose: document.getElementById('settings-close'),
       settingsContent: document.getElementById('settings-content'),
-      protocolSelect: document.getElementById('protocol-select'),
-      languageSelect: document.getElementById('language-select'),
       soundToggle: document.getElementById('sound-toggle'),
       vibrationToggle: document.getElementById('vibration-toggle'),
       circle: document.getElementById('circle'),
@@ -68,12 +64,15 @@ const App = {
       instruction: document.getElementById('instruction'),
       protocolDesc: document.getElementById('protocol-description'),
       roundInfo: document.getElementById('round-info'),
-      settingsProtocolDesc: document.getElementById('settings-protocol-desc')
+      localeSwitcher: document.getElementById('locale-switcher'),
+      protocolSelectMain: document.getElementById('protocol-select-main'),
+      protocolDescMain: document.getElementById('protocol-desc-main'),
+      idleProtocol: document.getElementById('idle-protocol')
     };
   },
 
   populateProtocols() {
-    const sel = this.el.protocolSelect;
+    const sel = this.el.protocolSelectMain;
     sel.innerHTML = '';
     Protocols.getAll().forEach(function(p) {
       const opt = document.createElement('option');
@@ -92,15 +91,19 @@ const App = {
       if (e.target === e.currentTarget) App.toggleSettings(false);
     });
 
-    this.el.protocolSelect.addEventListener('change', function(e) {
+    this.el.protocolSelectMain.addEventListener('change', function(e) {
       App.settings.protocolId = e.target.value;
       App.saveSettings();
       App.updateProtocolDesc();
       if (App.state === 'idle') App.showIdle();
     });
 
-    this.el.languageSelect.addEventListener('change', function(e) {
-      I18n.setLocale(e.target.value);
+    this.el.localeSwitcher.addEventListener('click', function(e) {
+      const btn = e.target.closest('.locale-btn');
+      if (!btn) return;
+      const locale = btn.getAttribute('data-locale');
+      I18n.setLocale(locale);
+      App.updateLocaleBtns();
       App.updateStrings();
       if (App.state === 'idle') App.showIdle();
       document.title = I18n.t('app.title');
@@ -169,6 +172,7 @@ const App = {
     this.state = 'running';
     await this.requestWakeLock();
     this.el.actionBtn.textContent = I18n.t('app.end');
+    this.el.idleProtocol.classList.add('hidden');
     this.enterPhase();
   },
 
@@ -466,7 +470,9 @@ const App = {
     this.el.protocolDesc.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
     this.el.roundInfo.textContent = '';
     this.el.circleGlow.className = '';
+    this.el.idleProtocol.classList.remove('hidden');
     this.updateProtocolDesc();
+    this.updateLocaleBtns();
   },
 
   updateStrings() {
@@ -476,11 +482,10 @@ const App = {
     this.el.settingsBtn.setAttribute('aria-label', I18n.t('app.settings'));
     this.el.settingsPanel.setAttribute('aria-label', I18n.t('app.settings'));
     if (this.el.settingsTitle) this.el.settingsTitle.textContent = I18n.t('app.settings');
-    if (this.el.labelProtocol) this.el.labelProtocol.textContent = I18n.t('app.settingsProtocol');
-    if (this.el.labelLanguage) this.el.labelLanguage.textContent = I18n.t('app.settingsLanguage');
     if (this.el.labelSound) this.el.labelSound.textContent = I18n.t('app.settingsSound');
     if (this.el.labelVibration) this.el.labelVibration.textContent = I18n.t('app.settingsVibration');
     if (this.el.settingsClose) this.el.settingsClose.textContent = I18n.t('app.settingsClose');
+    this.updateLocaleBtns();
     if (this.state === 'running') {
       this.el.actionBtn.textContent = I18n.t('app.end');
     } else {
@@ -488,23 +493,30 @@ const App = {
     }
   },
 
+  updateLocaleBtns() {
+    const current = I18n.getLocale();
+    this.el.localeSwitcher.querySelectorAll('.locale-btn').forEach(function(btn) {
+      const isActive = btn.getAttribute('data-locale') === current;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  },
+
   updateProtocolDesc() {
     const p = Protocols.get(this.settings.protocolId);
-    this.el.settingsProtocolDesc.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
+    this.el.protocolDescMain.textContent = p ? I18n.t('protocol.' + p.id + '.description', null, p.description) : '';
   },
 
   toggleSettings(show) {
     const panel = this.el.settingsPanel;
     panel.setAttribute('aria-hidden', String(!show));
+    panel.setAttribute('aria-modal', show ? 'true' : 'false');
 
     if (show) {
       this.el.soundToggle.checked = this.settings.sound;
       this.el.vibrationToggle.checked = this.settings.vibration;
-      this.el.protocolSelect.value = this.settings.protocolId;
-      this.el.languageSelect.value = I18n.getLocale();
       this.el.settingsClose.textContent = I18n.t('app.settingsClose');
-      this.updateProtocolDesc();
-      setTimeout(function() { App.el.protocolSelect.focus(); }, 50);
+      setTimeout(function() { App.el.settingsClose.focus(); }, 50);
     } else {
       this.el.settingsBtn.focus();
     }

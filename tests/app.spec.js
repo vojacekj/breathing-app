@@ -34,8 +34,7 @@ test('settings panel closes on Escape', async ({ page }) => {
 });
 
 test('protocol select has three options', async ({ page }) => {
-  await page.locator('#settings-btn').click();
-  const options = page.locator('#protocol-select option');
+  const options = page.locator('#protocol-select-main option');
   await expect(options).toHaveCount(3);
   await expect(options.nth(0)).toHaveText('Power Breath Hold');
   await expect(options.nth(1)).toHaveText('Box Breathing');
@@ -43,26 +42,22 @@ test('protocol select has three options', async ({ page }) => {
 });
 
 test('changing protocol updates description', async ({ page }) => {
-  await page.locator('#settings-btn').click();
-  await page.locator('#protocol-select').selectOption('box');
-  const desc = page.locator('#settings-protocol-desc');
+  await page.locator('#protocol-select-main').selectOption('box');
+  const desc = page.locator('#protocol-desc-main');
   await expect(desc).not.toBeEmpty();
 });
 
 test('switching to Czech updates UI language', async ({ page }) => {
-  await page.locator('#settings-btn').click();
-  await page.locator('#language-select').selectOption('cs');
+  await page.locator('.locale-btn[data-locale="cs"]').click();
   await expect(page.locator('header h1')).toHaveText('Dýchání');
 
-  await page.locator('#settings-close').click();
+  await expect(page.locator('#timer-display')).toHaveText('Připraven');
   await expect(page.locator('#action-btn')).toHaveText('Start');
 });
 
 test('switching back to English restores language', async ({ page }) => {
-  await page.locator('#settings-btn').click();
-  await page.locator('#language-select').selectOption('cs');
-  await page.locator('#language-select').selectOption('en');
-  await page.locator('#settings-close').click();
+  await page.locator('.locale-btn[data-locale="cs"]').click();
+  await page.locator('.locale-btn[data-locale="en"]').click();
   await expect(page.locator('header h1')).toHaveText('Breathing');
 });
 

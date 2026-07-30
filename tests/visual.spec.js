@@ -19,16 +19,15 @@ test('settings panel open matches snapshot', async ({ page }) => {
 });
 
 test('settings panel open in Czech matches snapshot', async ({ page }) => {
+  await page.locator('.locale-btn[data-locale="cs"]').click();
+  await page.waitForTimeout(300);
   await page.locator('#settings-btn').click();
-  await page.locator('#language-select').selectOption('cs');
   await page.waitForTimeout(300);
   await expect(page).toHaveScreenshot('settings-czech.png');
 });
 
 test('idle page in Czech matches snapshot', async ({ page }) => {
-  await page.locator('#settings-btn').click();
-  await page.locator('#language-select').selectOption('cs');
-  await page.locator('#settings-close').click();
+  await page.locator('.locale-btn[data-locale="cs"]').click();
   await page.waitForTimeout(300);
   await expect(page).toHaveScreenshot('idle-czech.png');
 });

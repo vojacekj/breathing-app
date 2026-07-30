@@ -18,7 +18,13 @@
   <div id="app">
     <header>
       <h1>Breathing</h1>
-      <button id="settings-btn" aria-label="Settings">&#9881;</button>
+      <div id="header-controls">
+        <div id="locale-switcher">
+          <button class="locale-btn" data-locale="en">EN</button>
+          <button class="locale-btn" data-locale="cs">CS</button>
+        </div>
+        <button id="settings-btn" aria-label="Settings">&#9881;</button>
+      </div>
     </header>
 
     <main>
@@ -35,24 +41,16 @@
         <p id="instruction">Choose a protocol and press Start</p>
         <p id="round-info"></p>
       </div>
+      <div id="idle-protocol" class="idle-only">
+        <select id="protocol-select-main"></select>
+        <p id="protocol-desc-main" class="protocol-desc"></p>
+      </div>
       <button id="action-btn">Start</button>
     </main>
 
     <aside id="settings-panel" aria-hidden="true" role="dialog" aria-label="Settings">
       <div id="settings-content">
         <h2>Settings</h2>
-        <div class="setting">
-          <label for="protocol-select" id="label-protocol">Protocol</label>
-          <select id="protocol-select"></select>
-          <p id="settings-protocol-desc" class="protocol-desc"></p>
-        </div>
-        <div class="setting-row">
-          <label for="language-select" id="label-language">Language</label>
-          <select id="language-select">
-            <option value="en">English</option>
-            <option value="cs">Čeština</option>
-          </select>
-        </div>
         <div class="setting-row">
           <label for="sound-toggle" id="label-sound">Sound</label>
           <input type="checkbox" id="sound-toggle" checked>

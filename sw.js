@@ -9,7 +9,10 @@ const ASSETS = [
   '/js/haptic.js',
   '/manifest.json',
   '/assets/icon.svg',
-  '/offline.html'
+  '/offline.html',
+  '/js/i18n.js',
+  '/js/locales/en.js',
+  '/js/locales/cs.js'
 ];
 
 self.addEventListener('install', e => {
